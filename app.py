@@ -1,26 +1,23 @@
-
 from flask import Flask, render_template, request, jsonify, send_file
 from pathlib import Path
 from zipfile import ZipFile, BadZipFile
 import os
 import uuid
 import stat
+import shutil
 
 from scanner.file_scanner import (
     scan_file,
     SUPPORTED_TEXT_FILES,
     SUPPORTED_DOCUMENTS,
+    SUPPORTED_IMAGES,
     MAX_FILE_SIZE
 )
 
-from scanner.file_scanner import SUPPORTED_IMAGES
-
 from werkzeug.utils import secure_filename
-import shutil
-
 from scanner.git_history_scanner import scan_git_history
-
 from scanner.report_generator import generate_pdf_report
+
 
 # ==========================================
 # LEAKLENS - FLASK APPLICATION
@@ -40,13 +37,11 @@ IGNORED_DIRS = {
     "node_modules", ".idea"
 }
 
-
 SUPPORTED_EXTENSIONS = (
     SUPPORTED_TEXT_FILES |
     SUPPORTED_DOCUMENTS |
     SUPPORTED_IMAGES
 )
-
 
 
 # ==========================================
@@ -101,7 +96,9 @@ def safe_extract_zip(zip_path, destination):
 
             with archive.open(item) as source:
                 with open(target, "wb") as output:
+
                     while True:
+
                         chunk = source.read(1024 * 1024)
 
                         if not chunk:
@@ -165,10 +162,13 @@ def calculate_risk(findings):
 
     if score >= 75:
         risk_level = "Critical"
+
     elif score >= 50:
         risk_level = "High"
+
     elif score >= 25:
         risk_level = "Medium"
+
     else:
         risk_level = "Low"
 
@@ -240,13 +240,12 @@ def index():
 # SCAN API
 # ==========================================
 
-
-
 @app.route("/scan", methods=["POST"])
 def start_scan():
 
     job_id = str(uuid.uuid4())
     job_folder = UPLOAD_DIR / job_id
+
     job_folder.mkdir(parents=True)
 
     try:
@@ -254,11 +253,13 @@ def start_scan():
         uploaded_files = request.files.getlist("project_zip")
 
         if not uploaded_files:
+
             return jsonify({
                 "error": "Please select at least one file."
             }), 400
 
         if len(uploaded_files) > 20:
+
             return jsonify({
                 "error": "Maximum 20 files allowed."
             }), 400
@@ -274,38 +275,48 @@ def start_scan():
             original_name = uploaded_file.filename
 
             if not original_name:
+
                 return jsonify({
                     "error": "Invalid filename."
                 }), 400
 
             filename = secure_filename(original_name)
+
             extension = Path(original_name).suffix.lower()
 
             if original_name.lower() == ".env":
+
                 extension = ".env"
                 filename = "config.env"
 
             if extension not in SUPPORTED_EXTENSIONS | {".zip"}:
+
                 return jsonify({
                     "error": "Unsupported file: " + original_name
                 }), 400
 
             if not filename:
+
                 return jsonify({
                     "error": "Invalid filename."
                 }), 400
 
             # Separate folder for every uploaded file
+
             file_folder = job_folder / str(index)
+
             file_folder.mkdir()
 
             file_path = file_folder / filename
+
             uploaded_file.save(file_path)
 
             file_size = file_path.stat().st_size
+
             total_size += file_size
 
             if total_size > 25 * 1024 * 1024:
+
                 return jsonify({
                     "error": "Total upload exceeds 25 MB."
                 }), 400
@@ -313,7 +324,10 @@ def start_scan():
             findings = []
             git_findings = []
 
+            # ==========================================
             # ZIP PROJECT SCANNING
+            # ==========================================
+
             if extension == ".zip":
 
                 extracted_path = file_folder / "extracted"
@@ -344,19 +358,23 @@ def start_scan():
                     total_git_findings += len(git_findings)
 
                 # Preserve relative project paths
+
                 for finding in findings:
 
                     location = finding.get("file")
 
                     if location:
+
                         path = Path(location)
 
                         try:
+
                             relative = path.relative_to(
                                 extracted_path
                             ).as_posix()
 
                         except ValueError:
+
                             relative = path.name
 
                         finding["file"] = (
@@ -372,10 +390,14 @@ def start_scan():
                         Path(location).name
                     )
 
+            # ==========================================
             # INDIVIDUAL FILE SCANNING
+            # ==========================================
+
             else:
 
                 if file_size > MAX_FILE_SIZE:
+
                     return jsonify({
                         "error": "File exceeds 5 MB: " + filename
                     }), 400
@@ -385,12 +407,17 @@ def start_scan():
                 scanned_files += 1
 
                 for finding in findings:
+
                     finding["file"] = original_name
 
             all_findings.extend(findings)
+
             all_findings.extend(git_findings)
 
+        # ==========================================
         # COMBINED SECURITY REPORT
+        # ==========================================
+
         report = calculate_risk(all_findings)
 
         return jsonify({
@@ -431,11 +458,6 @@ def start_scan():
         )
 
 
-
-# ==========================================
-# RUN APPLICATION
-# ==========================================
-
 # ==========================================
 # DOWNLOAD PDF SECURITY REPORT
 # ==========================================
@@ -448,12 +470,14 @@ def download_report():
         scan_data = request.get_json(silent=True)
 
         if not isinstance(scan_data, dict):
+
             return jsonify({
                 "success": False,
                 "error": "No valid scan data provided"
             }), 400
 
         if not isinstance(scan_data.get("findings"), list):
+
             return jsonify({
                 "success": False,
                 "error": "Invalid security findings"
@@ -462,10 +486,15 @@ def download_report():
         pdf_buffer = generate_pdf_report(scan_data)
 
         response = send_file(
+
             pdf_buffer,
+
             mimetype="application/pdf",
+
             as_attachment=True,
+
             download_name="LeakLens_Security_Report.pdf"
+
         )
 
         response.headers["Cache-Control"] = "no-store"
@@ -482,11 +511,15 @@ def download_report():
         }), 500
 
 
+# ==========================================
+# RUN APPLICATION
+# LOCAL AND CLOUD COMPATIBLE
+# ==========================================
 
 if __name__ == "__main__":
 
     app.run(
-        host="127.0.0.1",
-        port=5000,
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 5000)),
         debug=False
     )

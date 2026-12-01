@@ -12,11 +12,30 @@ from PIL import Image, ImageOps
 
 # ==========================================
 # TESSERACT OCR CONFIGURATION
+# WINDOWS AND LINUX COMPATIBLE
 # ==========================================
 
-pytesseract.pytesseract.tesseract_cmd = (
-    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-)
+if os.environ.get("TESSERACT_CMD"):
+
+    pytesseract.pytesseract.tesseract_cmd = (
+        os.environ["TESSERACT_CMD"]
+    )
+
+elif os.name == "nt":
+
+    windows_path = (
+        r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+    )
+
+    if Path(windows_path).is_file():
+
+        pytesseract.pytesseract.tesseract_cmd = (
+            windows_path
+        )
+
+else:
+
+    pytesseract.pytesseract.tesseract_cmd = "tesseract"
 
 
 # ==========================================
@@ -502,7 +521,7 @@ def scan_file(file_path):
             })
 
         # ==================================
-        # ENGINE 4: PII DETECTION (NEW)
+        # ENGINE 4: PII DETECTION
         # ==================================
 
         pii_findings = detect_pii(
@@ -667,7 +686,7 @@ def scan_folder(folder_path):
     )
 
     print(
-        "Overall Risk Level:",
+        "\nOverall Risk Level:",
         risk_report["overall_risk"]
     )
 
