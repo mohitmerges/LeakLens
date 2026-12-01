@@ -1,6 +1,13 @@
-from flask import Flask, render_template, request, jsonify, send_file
+
+from flask import (
+    Flask, render_template, request,
+    jsonify, send_file, Response
+)
+
 from pathlib import Path
 from zipfile import ZipFile, BadZipFile
+from secrets import compare_digest
+
 import os
 import uuid
 import stat
@@ -45,6 +52,77 @@ SUPPORTED_EXTENSIONS = (
 
 
 # ==========================================
+# LEAKLENS ACCESS PROTECTION
+# ==========================================
+
+@app.before_request
+def protect_application():
+
+    if (
+        request.path == "/healthz"
+        and request.method in ("GET", "HEAD")
+    ):
+        return None
+
+    username = os.environ.get("LEAKLENS_USERNAME")
+    password = os.environ.get("LEAKLENS_PASSWORD")
+
+    # Allow local development without credentials
+    if not username or not password:
+
+        if (
+            os.environ.get("RENDER") == "true"
+            or username
+            or password
+        ):
+            return Response(
+                "Access protection is not configured.",
+                status=503
+            )
+
+        return None
+
+    auth = request.authorization
+
+    if (
+        auth
+        and auth.type == "basic"
+        and compare_digest(
+            (auth.username or "").encode(),
+            username.encode()
+        )
+        and compare_digest(
+            (auth.password or "").encode(),
+            password.encode()
+        )
+    ):
+        return None
+
+    return Response(
+        "Authentication required.",
+        status=401,
+        headers={
+            "WWW-Authenticate":
+                'Basic realm="LeakLens", charset="UTF-8"'
+        }
+    )
+
+
+# ==========================================
+# RENDER HEALTH CHECK
+# ==========================================
+
+@app.route("/healthz")
+def health_check():
+
+    return Response(
+        "OK",
+        status=200,
+        mimetype="text/plain"
+    )
+
+
+# ==========================================
 # SAFE ZIP EXTRACTION
 # ==========================================
 
@@ -60,10 +138,14 @@ def safe_extract_zip(zip_path, destination):
         if len(members) > 2000:
             raise ValueError("ZIP contains too many files.")
 
-        total_size = sum(item.file_size for item in members)
+        total_size = sum(
+            item.file_size for item in members
+        )
 
         if total_size > 100 * 1024 * 1024:
-            raise ValueError("Extracted ZIP size exceeds 100 MB.")
+            raise ValueError(
+                "Extracted ZIP size exceeds 100 MB."
+            )
 
         for item in members:
 
@@ -76,30 +158,50 @@ def safe_extract_zip(zip_path, destination):
                 or ".." in parts
                 or (parts and ":" in parts[0])
             ):
-                raise ValueError("Unsafe ZIP file path detected.")
+                raise ValueError(
+                    "Unsafe ZIP file path detected."
+                )
 
             if stat.S_ISLNK(item.external_attr >> 16):
-                raise ValueError("ZIP symbolic links are not allowed.")
+                raise ValueError(
+                    "ZIP symbolic links are not allowed."
+                )
 
-            target = (destination / Path(*parts)).resolve()
+            target = (
+                destination / Path(*parts)
+            ).resolve()
 
             if os.path.commonpath(
                 [str(destination), str(target)]
             ) != str(destination):
-                raise ValueError("Unsafe ZIP extraction path.")
+
+                raise ValueError(
+                    "Unsafe ZIP extraction path."
+                )
 
             if item.is_dir():
-                target.mkdir(parents=True, exist_ok=True)
+
+                target.mkdir(
+                    parents=True,
+                    exist_ok=True
+                )
+
                 continue
 
-            target.parent.mkdir(parents=True, exist_ok=True)
+            target.parent.mkdir(
+                parents=True,
+                exist_ok=True
+            )
 
             with archive.open(item) as source:
+
                 with open(target, "wb") as output:
 
                     while True:
 
-                        chunk = source.read(1024 * 1024)
+                        chunk = source.read(
+                            1024 * 1024
+                        )
 
                         if not chunk:
                             break
@@ -156,7 +258,9 @@ def calculate_risk(findings):
 
         severity_count[severity.capitalize()] += 1
 
-        total_points += severity_points.get(severity, 0)
+        total_points += severity_points.get(
+            severity, 0
+        )
 
     score = min(total_points, 100)
 
@@ -202,12 +306,15 @@ def scan_project(root):
 
             file_path = Path(current) / filename
 
-            if file_path.suffix.lower() not in SUPPORTED_EXTENSIONS:
+            if (
+                file_path.suffix.lower()
+                not in SUPPORTED_EXTENSIONS
+            ):
                 continue
 
             try:
 
-                if file_path.stat().st_size > 5 * 1024 * 1024:
+                if file_path.stat().st_size > MAX_FILE_SIZE:
                     continue
 
                 scanned_files += 1
@@ -250,7 +357,9 @@ def start_scan():
 
     try:
 
-        uploaded_files = request.files.getlist("project_zip")
+        uploaded_files = request.files.getlist(
+            "project_zip"
+        )
 
         if not uploaded_files:
 
@@ -270,7 +379,9 @@ def start_scan():
         git_history_scanned = False
         total_size = 0
 
-        for index, uploaded_file in enumerate(uploaded_files):
+        for index, uploaded_file in enumerate(
+            uploaded_files
+        ):
 
             original_name = uploaded_file.filename
 
@@ -282,17 +393,22 @@ def start_scan():
 
             filename = secure_filename(original_name)
 
-            extension = Path(original_name).suffix.lower()
+            extension = Path(
+                original_name
+            ).suffix.lower()
 
             if original_name.lower() == ".env":
 
                 extension = ".env"
                 filename = "config.env"
 
-            if extension not in SUPPORTED_EXTENSIONS | {".zip"}:
+            if extension not in (
+                SUPPORTED_EXTENSIONS | {".zip"}
+            ):
 
                 return jsonify({
-                    "error": "Unsupported file: " + original_name
+                    "error":
+                        "Unsupported file: " + original_name
                 }), 400
 
             if not filename:
@@ -330,7 +446,9 @@ def start_scan():
 
             if extension == ".zip":
 
-                extracted_path = file_folder / "extracted"
+                extracted_path = (
+                    file_folder / "extracted"
+                )
 
                 safe_extract_zip(
                     file_path,
@@ -355,7 +473,9 @@ def start_scan():
                         git_repository
                     )
 
-                    total_git_findings += len(git_findings)
+                    total_git_findings += len(
+                        git_findings
+                    )
 
                 # Preserve relative project paths
 
@@ -399,7 +519,8 @@ def start_scan():
                 if file_size > MAX_FILE_SIZE:
 
                     return jsonify({
-                        "error": "File exceeds 5 MB: " + filename
+                        "error":
+                            "File exceeds 5 MB: " + filename
                     }), 400
 
                 findings = scan_file(file_path)
@@ -420,7 +541,7 @@ def start_scan():
 
         report = calculate_risk(all_findings)
 
-        return jsonify({
+        response = jsonify({
 
             "success": True,
 
@@ -435,6 +556,10 @@ def start_scan():
             "report": report
 
         })
+
+        response.headers["Cache-Control"] = "no-store"
+
+        return response
 
     except (BadZipFile, ValueError):
 
@@ -476,7 +601,9 @@ def download_report():
                 "error": "No valid scan data provided"
             }), 400
 
-        if not isinstance(scan_data.get("findings"), list):
+        if not isinstance(
+            scan_data.get("findings"), list
+        ):
 
             return jsonify({
                 "success": False,
@@ -503,7 +630,9 @@ def download_report():
 
     except Exception as error:
 
-        print(f"PDF report generation error: {error}")
+        print(
+            f"PDF report generation error: {error}"
+        )
 
         return jsonify({
             "success": False,
@@ -519,7 +648,7 @@ def download_report():
 if __name__ == "__main__":
 
     app.run(
-        host="0.0.0.0",
+        host="127.0.0.1",
         port=int(os.environ.get("PORT", 5000)),
         debug=False
     )
