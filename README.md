@@ -1,253 +1,408 @@
 
-# LeakLens — Cybersecurity Analysis Platform
+# LeakLens — Security Scanning Platform
 
-LeakLens is a cybersecurity analysis platform designed to
-detect sensitive information, exposed credentials,
-personal information and hidden metadata in digital
-documents and software projects.
+LeakLens is a cybersecurity scanning platform designed to detect sensitive information, exposed credentials, personally identifiable information (PII), and security risks in source code, documents, images, and software projects.
 
-The platform helps developers, security professionals
-and organizations identify potential data exposure
-before sharing files or publishing source code.
+The platform combines automated security scanning, metadata analysis, OCR, Git history inspection, and risk assessment into a unified web-based dashboard.
 
-## Features
+## Live Application
 
-- Hardcoded password detection
-- API key and secret detection
-- Entropy-based secret analysis
-- Personally Identifiable Information (PII) detection
-- Aadhaar and PAN number detection
-- Credit and debit card detection
-- Bank account information detection
-- Email and mobile number detection
-- Document metadata analysis
-- Image EXIF and GPS metadata detection
-- Git repository history scanning
-- OCR-based image and scanned PDF analysis
-- Multiple file uploads
-- ZIP archive scanning
-- Security risk scoring
-- Severity classification
-- Sensitive value masking
+https://leaklens-4pz4.onrender.com
+
+The application is hosted on Render using Docker and Gunicorn.
+
+Access is currently password-protected for controlled testing and demonstrations.
+
+## Project Objectives
+
+- Detect exposed credentials and sensitive information.
+- Identify hardcoded passwords, API keys, and tokens.
+- Detect personally identifiable information.
+- Analyse document and image metadata.
+- Identify historical credential exposures in Git repositories.
+- Automate security risk assessment.
+- Generate downloadable security reports.
+- Reduce manual security inspection efforts.
+
+## Key Features
+
+### 1. Secret Detection
+
+- Hardcoded passwords
+- API keys
+- Access tokens
+- Private keys
+- Sensitive configuration values
+- Entropy-based secret detection
+
+### 2. PII Detection
+
+- Aadhaar numbers with checksum validation
+- PAN numbers
+- Payment card numbers with Luhn validation
+- Passport numbers
+- Bank account numbers
+- Email addresses
+- Mobile numbers
+- Context-aware detection
+- Sensitive information masking
+
+### 3. Metadata Analysis
+
+Extracts and analyses metadata from supported documents and images to identify potentially sensitive information.
+
+### 4. Optical Character Recognition (OCR)
+
+Uses Tesseract OCR to extract and analyse text from images and scanned PDF documents.
+
+### 5. Git History Scanning
+
+Inspects Git repository history to identify sensitive information exposed in previous commits.
+
+### 6. Multiple File and ZIP Scanning
+
+Supports individual files, multiple file uploads, and compressed software projects.
+
+### 7. Security Risk Assessment
+
+Classifies detected findings into four severity levels:
+
+| Severity | Risk Points |
+|----------|-------------|
+| Critical | 40 |
+| High | 25 |
+| Medium | 15 |
+| Low | 5 |
+
+The combined risk score is capped at 100.
+
+### 8. PDF Security Reports
+
+Generates downloadable PDF reports containing:
+
+- Security summary
+- Risk assessment
+- Severity distribution
+- Detected security findings
+- Masked sensitive information
 - Security recommendations
-- Downloadable PDF security reports
-- Responsive security dashboard
 
 ## Supported File Formats
 
 | Category | Formats |
 |----------|---------|
-| Documents | PDF, DOCX, TXT |
+| Source Code | Python, JavaScript, Java, C, C++, HTML, CSS and other supported formats |
+| Text Files | TXT, JSON, XML, CSV, ENV |
+| Documents | PDF, DOCX |
 | Spreadsheets | XLSX |
 | Presentations | PPTX |
-| Images | PNG, JPG, JPEG |
+| Images | PNG, JPG, JPEG and other supported image formats |
 | Archives | ZIP |
-| Source Code | Python, JavaScript and other text-based code |
-| Configuration | JSON, XML, YAML, ENV |
+| Repositories | Git repository history |
 
 ## Technology Stack
 
-### Frontend
-
-- HTML5
-- CSS3
-- JavaScript
-
-### Backend
-
-- Python
-- Flask
-
-### Python Libraries
-
-- GitPython
-- PyMuPDF
-- python-docx
-- openpyxl
-- python-pptx
-- Pillow
-- pytesseract
-- ReportLab
-- Werkzeug
-
-### External Tools
-
-- Git
-- Tesseract OCR
+| Component | Technology |
+|-----------|------------|
+| Frontend | HTML, CSS, JavaScript |
+| Backend | Python, Flask |
+| Secret Detection | Regular Expressions, Shannon Entropy |
+| PII Detection | Pattern Matching, Checksum Validation |
+| PDF Processing | PyMuPDF |
+| Word Processing | python-docx |
+| Excel Processing | openpyxl |
+| PowerPoint Processing | python-pptx |
+| Image Processing | Pillow |
+| OCR | Tesseract, pytesseract |
+| Git Analysis | GitPython |
+| Report Generation | ReportLab |
+| Production Server | Gunicorn |
+| Containerization | Docker |
+| Cloud Hosting | Render |
+| Version Control | Git and GitHub |
 
 ## System Architecture
 
-User Interface
-    |
-    v
-Flask Backend
-    |
-    v
-File Processing Engine
-    |
-    +-- Secret Detector
-    +-- Entropy Analyzer
-    +-- PII Detector
-    +-- Metadata Scanner
-    +-- OCR Engine
-    +-- Git History Scanner
-    |
-    v
-Risk Analysis Engine
-    |
-    v
-Security Dashboard and PDF Report
+```mermaid
+flowchart TD
+    A[User] --> B[Authentication]
+    B --> C[Web Dashboard]
+    C --> D[File Upload API]
+    D --> E[File Validation]
+    E --> F[File Processing Engine]
+
+    F --> G[Secret Detection]
+    F --> H[PII Detection]
+    F --> I[Metadata Analysis]
+    F --> J[OCR Analysis]
+    F --> K[Git History Analysis]
+
+    G --> L[Security Findings]
+    H --> L
+    I --> L
+    J --> L
+    K --> L
+
+    L --> M[Risk Assessment]
+    M --> N[Results Dashboard]
+    N --> O[PDF Security Report]
+```
 
 ## Project Structure
 
 ```text
 LeakLens/
-├── scanner/
-│   ├── __init__.py
-│   ├── entropy_analyzer.py
-│   ├── file_scanner.py
-│   ├── git_history_scanner.py
-│   ├── metadata_scanner.py
-│   ├── pii_detector.py
-│   ├── report_generator.py
-│   ├── secret_detector.py
-│   └── test_pii.py
-├── security/
-├── static/
-│   ├── css/
-│   │   └── style.css
-│   └── js/
-│       └── script.js
-├── templates/
-│   └── index.html
-├── .gitignore
-├── app.py
-├── config.py
-├── requirements.txt
-└── README.md
+|
+|-- app.py
+|-- config.py
+|-- requirements.txt
+|-- Dockerfile
+|-- .dockerignore
+|-- .gitignore
+|-- README.md
+|
+|-- scanner/
+|   |-- file_scanner.py
+|   |-- secret_detector.py
+|   |-- entropy_analyzer.py
+|   |-- metadata_scanner.py
+|   |-- pii_detector.py
+|   |-- git_history_scanner.py
+|   |-- report_generator.py
+|   |-- test_pii.py
+|
+|-- security/
+|   |-- masking.py
+|   |-- risk_analyzer.py
+|
+|-- templates/
+|   |-- index.html
+|
+|-- static/
+|   |-- css/
+|   |   |-- style.css
+|   |-- js/
+|       |-- script.js
+|
+|-- uploads/
 ```
 
-## Installation
+The uploads directory is created at runtime and excluded from version control.
 
-### 1. Prerequisites
+## Application Workflow
 
-Install Python, Git and Tesseract OCR on your system.
+1. The user accesses the authenticated dashboard.
+2. The user uploads a file or ZIP project.
+3. The application validates the uploaded files.
+4. The scanning engine extracts supported content.
+5. Security modules analyse the extracted information.
+6. Sensitive values are masked for presentation.
+7. Findings are classified according to severity.
+8. The risk assessment is calculated.
+9. Results are displayed on the dashboard.
+10. The user can download a PDF security report.
 
-### 2. Download the Project
+## Local Installation
 
-Download or clone the LeakLens repository and open
-the project folder in a terminal.
+### Prerequisites
 
-### 3. Create a Virtual Environment
+- Python 3
+- Git
+- Tesseract OCR
+- pip
+
+### Clone Repository
 
 ```bash
-python -m venv venv
+git clone https://github.com/mohitmerges/LeakLens.git
+cd LeakLens
 ```
 
-### 4. Activate the Virtual Environment
+Repository access is required if the repository is private.
 
-Windows PowerShell:
+### Create Virtual Environment
+
+```bash
+python -m venv .venv
+```
+
+### Activate Virtual Environment
+
+Windows:
 
 ```powershell
-.\venv\Scripts\Activate.ps1
+.venv\Scripts\Activate.ps1
 ```
 
 Linux or macOS:
 
 ```bash
-source venv/bin/activate
+source .venv/bin/activate
 ```
 
-### 5. Install Dependencies
+### Install Dependencies
 
 ```bash
-python -m pip install -r requirements.txt
+pip install -r requirements.txt
 ```
 
-### 6. Configure Tesseract OCR
+Install Tesseract OCR separately and ensure it is available to the application.
 
-Install Tesseract OCR and ensure its executable is
-available through the system PATH or configure its
-location in the application if required.
-
-### 7. Run the Application
+### Run Application
 
 ```bash
 python app.py
 ```
 
-Open the following address in your browser:
+Open the following address:
 
+```text
 http://127.0.0.1:5000
+```
 
-## How to Use
+## Docker Deployment
 
-1. Open the LeakLens dashboard.
-2. Select files or a ZIP project archive.
-3. Click Start Security Scan.
-4. Review the detected security findings.
-5. Check the security risk score and severity levels.
-6. Review the security recommendations.
-7. Download the PDF security report.
+Build the Docker image:
 
-## Severity Classification
+```bash
+docker build -t leaklens .
+```
 
-| Severity | Description |
+Run the container for local testing:
+
+```bash
+docker run --rm -p 127.0.0.1:10000:10000 -e PORT=10000 leaklens
+```
+
+Open:
+
+```text
+http://127.0.0.1:10000
+```
+
+## Cloud Deployment
+
+LeakLens is deployed on Render using a Docker-based web service.
+
+| Configuration | Value |
+|---------------|-------|
+| Runtime | Docker |
+| Branch | main |
+| Production Server | Gunicorn |
+| Application Port | 10000 |
+| Health Check | /healthz |
+| Hosting Platform | Render |
+
+### Environment Variables
+
+| Variable | Description |
 |----------|-------------|
-| Critical | Highly sensitive security exposure |
-| High | Significant sensitive information exposure |
-| Medium | Potential security concern |
-| Low | Lower-risk information exposure |
+| LEAKLENS_USERNAME | Authorized username |
+| LEAKLENS_PASSWORD | Strong authentication password |
+| PORT | Application port |
 
-## Real-World Applications
+Credentials must be configured securely through the hosting environment and must never be committed to GitHub.
 
-- Source code security auditing
-- Pre-publication document inspection
-- Sensitive information detection
-- Git repository security analysis
-- Organizational data exposure assessment
-- Developer security awareness
-- Cybersecurity education and research
+## Testing and Evaluation
 
-## Testing
+### PII Unit Testing
 
-Run the PII detector tests using:
+Run:
 
 ```bash
 python -m scanner.test_pii
 ```
 
-## Limitations
+| Parameter | Result |
+|-----------|--------|
+| Total Test Cases | 17 |
+| Passed | 17 |
+| Failed | 0 |
+| Test Pass Rate | 100% |
 
-LeakLens uses pattern matching, entropy analysis,
-metadata extraction and OCR-based detection.
+### Multi-Format Dataset Testing
 
-False positives and false negatives are possible.
-Password-protected, unsupported or damaged files
-may not be fully analyzed.
+The application was evaluated using synthetic test files containing intentionally introduced security findings.
 
-LeakLens is a security assessment prototype and
-does not replace a complete enterprise security
-solution.
+| Parameter | Local Result | Cloud Result |
+|-----------|--------------|--------------|
+| Files Scanned | 8 | 8 |
+| Total Findings | 63 | 63 |
+| Critical Findings | 7 | 7 |
+| High Findings | 35 | 35 |
+| Medium Findings | 0 | 0 |
+| Low Findings | 21 | 21 |
+| Risk Score | 100/100 | 100/100 |
+
+The cloud deployment reproduced the local dataset results.
+
+The reported pass rate applies only to the defined unit tests and does not represent overall detection accuracy.
 
 ## Security and Privacy
 
-- Sensitive values are masked in displayed findings.
-- Uploaded files should not be committed to GitHub.
-- Only scan files and repositories you are authorized
-  to inspect.
-- Use synthetic data for public demonstrations.
-- Review security controls before public deployment.
+The application implements:
 
-## Disclaimer
+- HTTP Basic Authentication
+- Environment-based credential management
+- Secure credential comparison
+- File upload size restrictions
+- File extension validation
+- ZIP path traversal checks
+- ZIP symbolic link rejection
+- Temporary upload directories
+- Temporary file cleanup
+- Sensitive information masking
+- Cache prevention for scan results and PDF reports
+- Dedicated health check endpoint
 
-This project is intended for educational purposes
-and authorized cybersecurity assessments.
+## Limitations
 
-The developer is not responsible for unauthorized
-or unlawful use of this application.
+- Pattern-based detection may produce false positives and false negatives.
+- OCR accuracy depends on image quality.
+- Large projects may require additional processing resources.
+- The free hosting instance has limited CPU and memory.
+- Password protection is intended for controlled demonstrations.
+- Untrusted file and Git repository processing requires additional security hardening.
+- Temporary file cleanup is not a guarantee of secure data erasure.
+- The application has not undergone an independent production security audit.
+
+## Future Scope
+
+- Role-based access control
+- Advanced scanning isolation
+- Request rate limiting
+- CI/CD pipeline integration
+- Enterprise security policy management
+- Automated remediation workflows
+- Centralized security monitoring
+- Advanced machine learning-based detection
 
 ## Project Status
 
-Core development completed.
-Deployment and final verification pending.
+- Core Development: Completed
+- Local Testing: Completed
+- GitHub Integration: Completed
+- Cloud Deployment: Completed
+- Authentication: Implemented
+- Live Functionality Testing: Completed
+- Production Security Hardening: Pending
+
+## Disclaimer
+
+LeakLens is developed for educational purposes, authorized security assessments, and controlled demonstrations.
+
+Only scan files and repositories that you own or have explicit permission to analyse.
+
+Do not upload real confidential documents, production credentials, or sensitive personal information to the demonstration instance.
+
+## Developer
+
+Developed by Vishal
+
+Computer Science and Engineering
+
+Guru Nanak Dev Engineering College, Ludhiana
+
+## Acknowledgements
+
+This project uses open-source technologies including Python, Flask, Tesseract OCR, GitPython, PyMuPDF, ReportLab, Docker, and other supporting libraries.
