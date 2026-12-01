@@ -1,0 +1,329 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LeakLens | Security Scanner</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">L</div>
+            <div>
+                <h2>LeakLens</h2>
+                <span>SECURITY PLATFORM</span>
+            </div>
+        </div>
+
+        <div class="nav-label">WORKSPACE</div>
+
+        <nav>
+            <a href="#" class="nav-item active">
+                <span>▦</span> Dashboard
+            </a>
+
+            <a href="#scanner" class="nav-item">
+                <span>⌕</span> Project Scanner
+            </a>
+
+            <a href="#results" class="nav-item">
+                <span>⚠</span> Security Findings
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="status-dot"></div>
+            <span>Local scanner active</span>
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <p class="breadcrumb">Workspace / Dashboard</p>
+                <h1>Security Dashboard</h1>
+            </div>
+
+            <div class="system-status">
+                <span class="status-dot"></span>
+                System Ready
+            </div>
+        </header>
+
+
+        <!-- WELCOME -->
+        <section class="welcome-section">
+
+            <div>
+                <span class="eyebrow">CYBERSECURITY ANALYSIS</span>
+
+                <h2>Welcome to LeakLens</h2>
+
+                <p>
+                    Discover exposed secrets, sensitive metadata
+                    and historical security vulnerabilities
+                    in your projects.
+                </p>
+            </div>
+
+            <div class="welcome-icon">⬡</div>
+
+        </section>
+
+
+        <!-- SCANNER -->
+        <section class="panel scanner-panel" id="scanner">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Universal File Scanner</h2>
+                    <p>
+                        Upload files or project archives to detect
+                        sensitive information.
+                    </p>
+                </div>
+
+                <span class="tag">MULTI-ENGINE SCAN</span>
+            </div>
+
+            <form id="scanForm">
+
+                <label class="upload-area" for="projectZip">
+
+                    <div class="upload-icon">↑</div>
+
+                    <h3>Select your files or projects</h3>
+
+                    <p>
+                        Click to browse and select multiple files
+                    </p>
+
+                    <span class="file-info">
+                        Supported: ZIP, PDF, Word, Excel, PowerPoint,
+                        Images, Source Code and Configuration Files
+                    </span>
+
+                    <br>
+
+                    <span class="file-info">
+                        Maximum total upload: 25 MB |
+                        Individual non-ZIP file: 5 MB
+                    </span>
+
+                    <input
+                        type="file"
+                        id="projectZip"
+                        name="project_zip"
+                        accept=".zip,.pdf,.docx,.xlsx,.pptx,.py,.txt,.env,.json,.yaml,.yml,.js,.html,.css,.csv,.ini,.cfg,.xml,.md,.sql,.sh,.ps1,.toml,.c,.h,.cpp,.hpp,.cc,.java,.ts,.tsx,.jsx,.php,.cs,.rb,.go,.rs,.kt,.swift,.dart,.lua,.r,.bat,.cmd,.bash,.log,.conf,.config,.properties,.gradle,.png,.jpg,.jpeg,.bmp,.tiff,.tif,.webp"
+                        multiple
+                        required
+                    >
+
+                    <span id="fileName" class="selected-file">
+                        No file selected
+                    </span>
+
+                </label>
+
+                <button type="submit" id="scanButton">
+                    <span>⌕</span>
+                    Start Security Scan
+                </button>
+
+            </form>
+
+            <div id="scanStatus" class="scan-status" hidden>
+                <div class="spinner"></div>
+                <span>Analysing your project...</span>
+            </div>
+
+            <div id="errorMessage"
+                 class="error-message" hidden>
+            </div>
+
+        </section>
+
+
+        <!-- RESULTS -->
+        <section id="results" hidden>
+
+            <div class="results-heading">
+                <div>
+                    <span class="eyebrow">SCAN RESULTS</span>
+                    <h2>Security Overview</h2>
+                </div>
+
+                <span id="gitStatus" class="tag"></span>
+            </div>
+
+
+            <!-- STATISTICS -->
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <span>Total Findings</span>
+                    <h2 id="totalFindings">0</h2>
+                    <small>Detected issues</small>
+                </div>
+
+                <div class="stat-card">
+                    <span>Files Scanned</span>
+                    <h2 id="filesScanned">0</h2>
+                    <small>Project files analysed</small>
+                </div>
+
+                <div class="stat-card danger-card">
+                    <span>Critical Findings</span>
+                    <h2 id="criticalCount">0</h2>
+                    <small>Require immediate review</small>
+                </div>
+
+                <div class="stat-card success-card">
+                    <span>Git Findings</span>
+                    <h2 id="gitFindings">0</h2>
+                    <small>Historical exposures</small>
+                </div>
+
+            </div>
+
+
+            <!-- RISK OVERVIEW -->
+            <div class="panel risk-panel">
+
+                <div>
+                    <h3>Security Risk Assessment</h3>
+                    <p>Calculated from detected security findings.</p>
+
+                    <h2 id="riskLevel" class="risk-label">
+                        Low Risk
+                    </h2>
+                </div>
+
+                <div class="risk-gauge" id="riskGauge">
+                    <div class="gauge-inner">
+                        <strong id="riskScore">0</strong>
+                        <span>/ 100</span>
+                    </div>
+                </div>
+
+            </div>
+
+
+            <!-- SEVERITY -->
+            <div class="severity-grid">
+
+                <div class="severity-card critical">
+                    <span>Critical</span>
+                    <h2 id="criticalSeverity">0</h2>
+                </div>
+
+                <div class="severity-card high">
+                    <span>High</span>
+                    <h2 id="highSeverity">0</h2>
+                </div>
+
+                <div class="severity-card medium">
+                    <span>Medium</span>
+                    <h2 id="mediumSeverity">0</h2>
+                </div>
+
+                <div class="severity-card low">
+                    <span>Low</span>
+                    <h2 id="lowSeverity">0</h2>
+                </div>
+
+            </div>
+
+
+            <!-- FINDINGS TABLE -->
+            <div class="panel findings-panel">
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Detected Security Issues</h2>
+
+                        <p>
+                            Review the findings and recommendations.
+                        </p>
+
+                        <button
+                            type="button"
+                            id="downloadReportBtn"
+                            class="download-report-btn"
+                            style="display: none;"
+                        >
+                            &#8681; Download PDF Report
+                        </button>
+
+                    </div>
+                </div>
+
+
+                <!-- SECURITY FINDINGS TABLE -->
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Finding</th>
+                                <th>Severity</th>
+                                <th>File</th>
+                                <th>Detected Value</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="findingsBody">
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+
+            <!-- RECOMMENDATIONS -->
+            <div class="panel recommendation-panel">
+
+                <h2>Security Recommendations</h2>
+
+                <div id="recommendations">
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer>
+            <p>LeakLens © 2026 | Cybersecurity Project</p>
+            <p>Local Security Analysis Platform</p>
+        </footer>
+
+    </main>
+
+</div>
+
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+</body>
+</html>
